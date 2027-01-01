@@ -230,7 +230,24 @@ function menuInit(){
    const join=readCode(location.hash);
    if(join){invite=join;index=join.map;drawArena();start(true,true)}
  });
- $('menu').onclick=pause;$('copy').onclick=copy;$('settings').onclick=()=>options(false)
+ $('menu').onclick=pause;$('copy').onclick=copy;$('settings').onclick=()=>options(false);
+ const syncFs=()=>{
+   const on=!!document.fullscreenElement;
+   if($('fsLobby'))$('fsLobby').textContent=on?'退出全屏':'全屏防误触';
+   if($('fsGame'))$('fsGame').textContent=on?'退出全屏':'全屏防误触';
+   if(on)try{navigator.keyboard?.lock?.(['KeyW','KeyA','KeyS','KeyD','KeyR','KeyF','KeyQ','KeyX','Space','Escape'])?.catch(()=>{})}catch{}
+   else try{navigator.keyboard?.unlock?.()}catch{}
+ };
+ const toggleFs=async()=>{
+   try{
+     if(document.fullscreenElement)await document.exitFullscreen();
+     else await document.documentElement.requestFullscreen();
+   }catch{tell('当前浏览器不支持网页全屏，建议按 F11 或用 C 键滑铲',2200)}
+   syncFs();if(mode==='play'&&!menu)activate();
+ };
+ if($('fsLobby'))$('fsLobby').onclick=toggleFs;
+ if($('fsGame'))$('fsGame').onclick=toggleFs;
+ document.addEventListener('fullscreenchange',syncFs);
 }
 function floorRand(k){return Math.floor(random()*k)}
 function addr(){
@@ -310,6 +327,7 @@ function ready(){
  ui.feed.length=0;
  const me=session.me;if(!me)return;
  arena=session.match.map;mode='play';hidePanel();buttons.hidden=false;portrait.hidden=true;
+ if(web&&!history.state?.riftGuard)try{history.pushState({riftGuard:1},'',location.href)}catch{}
  $('copy').hidden=!session.online;$('copy').textContent=web?'复制邀请链接':'复制房间码';
  walk.enablePads?.(!!session.match.apex);
  walk.camera.fov=72;walk.camera.updateProjectionMatrix();walk.load(arena,[me.x,me.z,me.y]);fx.reset();
@@ -505,6 +523,28 @@ function inputs(){
  window.addEventListener('keydown',e=>{if(!e.repeat)sound.unlock()},true);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sound.unlock()});
  v.addEventListener('contextmenu',e=>e.preventDefault());
+ // Prevent accidental Ctrl+W (Slide + Forward), Ctrl+R, or accidental tab close from killing an active match.
+ window.addEventListener('beforeunload',e=>{
+   if(mode==='play'||mode==='wait'||session?.online){e.preventDefault();e.returnValue=''}
+ });
+ // Block gaming-mouse thumb Back/Forward side buttons (buttons 3 & 4) from navigating out of the match.
+ const blockSideBtn=e=>{if((mode==='play'||mode==='wait')&&(e.button===3||e.button===4)){e.preventDefault();e.stopPropagation()}};
+ window.addEventListener('mousedown',blockSideBtn,true);
+ window.addEventListener('mouseup',blockSideBtn,true);
+ window.addEventListener('auxclick',blockSideBtn,true);
+ window.addEventListener('popstate',()=>{
+   if(mode==='play'||mode==='wait'){
+     try{history.pushState({riftGuard:1},'',location.href)}catch{}
+     tell('已拦截后退键防闪退　·　按 P 打开菜单返回大厅',1800)
+   }
+ });
+ // Keep multiplayer P2P / relay heartbeat alive when a player briefly alt-tabs to WeChat/QQ (rAF pauses in hidden tabs).
+ setInterval(()=>{
+   if(!document.hidden||!session?.online)return;
+   const now=performance.now(),dt=min(.09,max(.001,(now-prevFrame)/1000));
+   prevFrame=now;
+   try{session.step(dt)}catch{}
+ },120);
  // Pointer events only bracket the whole mouse chord. Mouse events report every button transition.
  v.addEventListener('mousedown',e=>{
    if(!active||ui.large||!session?.me?.hp)return;
@@ -525,13 +565,18 @@ function inputs(){
  window.addEventListener('blur',()=>{resetCombat();if(mode==='play'&&!menu&&!session?.online)pause()});
  window.addEventListener('keydown',e=>{
    const key=walk.controlCode(e);
-   if((e.target.tagName==='INPUT'&&e.target.type!=='range')||e.altKey||e.repeat||e.metaKey)return;
+   if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;
+   // Block browser shortcuts when holding Ctrl to slide during a match (even while dead/respawning).
+   if(mode==='play'&&e.ctrlKey&&['KeyW','KeyR','KeyS','KeyD','KeyF','KeyA','KeyE','KeyQ','KeyX','KeyG','KeyH','KeyJ','KeyP'].includes(key)){
+     e.preventDefault();
+   }
+   if(e.altKey||e.repeat||e.metaKey)return;
    if(key==='Escape'||key==='KeyP'){
     if(menu==='options')return mode==='play'?resume():hidePanel();
     if(menu==='pick'||menu==='friends')return hidePanel(); 
     if(mode==='play'&&!menu)pause();return
    }
-   if(!active||mode!=='play'||!session.me.hp)return;
+   if(!active||mode!=='play'||!session?.me?.hp)return;
    if(key==='Enter'&&session.lead&&!session.armed){session.engage();tell('作战开始，好友仍可加入');return}
    if(key==='KeyM'){ui.large=!ui.large;resetCombat();return}
    if(ui.large)return;
@@ -587,43 +632,49 @@ function actors(dt){
  fx.syncArena?.(ms,me,dt)
 }
 function draw(now){
- const dt=min(.09,max(.001,(now-prevFrame)/1000));prevFrame=now;
- if(mode!=='play'){
-  if(now-displayLag>(walk.software?130:33)){
-   displayLag=now;
-   walk.frame(.034,()=>{
-    const cam=walk.camera;const aspect=cam.aspect,wide=aspect>1.18;
-    cam.position.set(115.62,4.88,45.55);cam.lookAt(wide?118.1:119,4.83,wide?41.95:43);
-    if(wide)cam.setViewOffset(innerWidth,innerHeight,innerWidth*.048,0,innerWidth,innerHeight);
-    else if(cam.view?.enabled)cam.clearViewOffset();
-    cam.updateMatrixWorld();preview.yaw=-1.52+.095*sin(now*.00066);squad.update([preview],.034,0)
-   })
+ try{
+  const dt=min(.09,max(.001,(now-prevFrame)/1000));prevFrame=now;
+  if(mode!=='play'){
+   if(now-displayLag>(walk.software?130:33)){
+    displayLag=now;
+    walk.frame(.034,()=>{
+     const cam=walk.camera;const aspect=cam.aspect,wide=aspect>1.18;
+     cam.position.set(115.62,4.88,45.55);cam.lookAt(wide?118.1:119,4.83,wide?41.95:43);
+     if(wide)cam.setViewOffset(innerWidth,innerHeight,innerWidth*.048,0,innerWidth,innerHeight);
+     else if(cam.view?.enabled)cam.clearViewOffset();
+     cam.updateMatrixWorld();preview.yaw=-1.52+.095*sin(now*.00066);squad.update([preview],.034,0)
+    })
+   }
+   session?.step(dt);
+   return
   }
-  session?.step(dt);
-  requestAnimationFrame(draw);return
+  const me=session?.me,ms=session?.match;
+  if(!me||!ms)return;
+  if(session.online&&ms.win>=0)session.step(dt);
+  if(!soloFreeze&&!shownResult){
+   if(walk.camera.view?.enabled)walk.camera.clearViewOffset();
+   if(arena!==ms.map){arena=ms.map;walk.load(arena,false)}
+   if(!me.hp&&!justDead)walk.setActive(false,true);
+   if(me.hp&&justDead&&active)walk.setActive(true);
+   if(ultBuffer>0)ultBuffer=ultimate()?0:max(0,ultBuffer-dt);
+   walk.setAim(aim&&!ui.reload,sense,zoom);shotFrame=false;
+   walk.frame(dt,()=>{
+    combat(dt);session.step(dt);actors(dt);fx.step(dt);
+   });
+   if(me.hp)gun.draw(dt,{ammo:ui.ammo,ads:aim&&!ui.reload,run:walk.speed>6.7&&!pressed,slide:walk.sliding,speed:walk.speed,reload:ui.reload,fire:shotFrame,weapon:hero,tunnel:ui.portal>=12&&ui.portal<21,air:!walk.grounded,hook:walk.hooked});
+   if(ui.contact>0)ui.contact=me.ack>=ui.localShot?0:ui.contact-dt;
+   ui.bloom*=Math.exp(-dt*(aim?23:15));ui.hit-=dt;ui.hurt-=dt;if(ui.crackFlash>0)ui.crackFlash=max(0,ui.crackFlash-dt);
+   frameCount++;frameSum+=dt;
+   if(now-lastStamp>600){ui.fps=round(1000*frameCount/(now-lastStamp));frameSum=frameCount=0;lastStamp=now}
+   if(session.online)paintNetwork();
+   ui.feed=ui.feed.slice(-5);Object.assign(ui,{me,ms,walk,ads:aim&&!ui.reload,wait:!session.armed,isNew:now-playingSince<8000});hud.draw(ui);
+   if(ms.win!==-1)finish()
+  }
+ }catch(err){
+  console.error(err);
+ }finally{
+  requestAnimationFrame(draw);
  }
- const me=session.me,ms=session.match;
- if(session.online&&ms.win>=0)session.step(dt);
- if(!soloFreeze&&!shownResult){
-  if(walk.camera.view?.enabled)walk.camera.clearViewOffset();
-  if(arena!==ms.map){arena=ms.map;walk.load(arena,false)}
-  if(!me.hp&&!justDead)walk.setActive(false,true);
-  if(me.hp&&justDead&&active)walk.setActive(true);
-  if(ultBuffer>0)ultBuffer=ultimate()?0:max(0,ultBuffer-dt);
-  walk.setAim(aim&&!ui.reload,sense,zoom);shotFrame=false;
-  walk.frame(dt,()=>{
-   combat(dt);session.step(dt);actors(dt);fx.step(dt);
-  });
-  if(me.hp)gun.draw(dt,{ammo:ui.ammo,ads:aim&&!ui.reload,run:walk.speed>6.7&&!pressed,slide:walk.sliding,speed:walk.speed,reload:ui.reload,fire:shotFrame,weapon:hero,tunnel:ui.portal>=12&&ui.portal<21,air:!walk.grounded,hook:walk.hooked});
-  if(ui.contact>0)ui.contact=me.ack>=ui.localShot?0:ui.contact-dt;
-  ui.bloom*=Math.exp(-dt*(aim?23:15));ui.hit-=dt;ui.hurt-=dt;if(ui.crackFlash>0)ui.crackFlash=max(0,ui.crackFlash-dt);
-  frameCount++;frameSum+=dt;
-  if(now-lastStamp>600){ui.fps=round(1000*frameCount/(now-lastStamp));frameSum=frameCount=0;lastStamp=now}
-  if(session.online)paintNetwork();
-  ui.feed=ui.feed.slice(-5);Object.assign(ui,{me,ms,walk,ads:aim&&!ui.reload,wait:!session.armed,isNew:now-playingSince<8000});hud.draw(ui);
-  if(ms.win!==-1)finish()
- }
- requestAnimationFrame(draw)
 }
 async function setup(){
  walk=createWalk(v,interact,crashWindow,pad=>{

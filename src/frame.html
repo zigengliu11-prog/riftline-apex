@@ -156,7 +156,7 @@ kbd{border:1px solid #9dafbd83;padding:2px 6px;color:white;margin-right:2px;font
 </style></head>
 <body><canvas id="v" tabindex="0"></canvas><canvas id="hud"></canvas>
 <div class="full" id="home">
-<header><div class="brand"><i></i><span>RIFTLINE</span></div><div class="row"><label>呼号<input autocomplete="off" maxlength="9" id="name" aria-label="呼号"></label><button id="settings">操作设置</button></div></header>
+<header><div class="brand"><i></i><span>RIFTLINE</span></div><div class="row"><label>呼号<input autocomplete="off" maxlength="9" id="name" aria-label="呼号"></label><button id="fsLobby" title="全屏并锁定快捷键，防止 Ctrl+W 滑铲误关网页">全屏防误触</button><button id="settings">操作设置</button></div></header>
 <main>
 <div id="modeLabel" class="kicker">6 V 6　/　机动据点战</div>
 <h1>裂境战线</h1>
@@ -180,9 +180,9 @@ kbd{border:1px solid #9dafbd83;padding:2px 6px;color:white;margin-right:2px;font
 <div id="inviteInfo"></div>
 </main>
 <div id="idcard"><b id="heroName"></b><p id="type"></p></div>
-<footer><span id="ruleHint">占领 B 点持续得分　/　进化护甲　/　裂境空投争夺</span><span class="right"><kbd id="hookKey">F</kbd> 钩爪　<kbd>Q</kbd> 战技　<kbd>X</kbd> 终极绝招　<kbd>E</kbd> 互动/空投</span></footer>
+<footer><span id="ruleHint">占领 B 点持续得分　/　进化护甲　/　裂境空投争夺</span><span class="right"><kbd id="hookKey">F</kbd> 钩爪　<kbd>C</kbd> 滑铲　<kbd>Q</kbd> 战技　<kbd>X</kbd> 终极绝招　<kbd>E</kbd> 互动</span></footer>
 </div>
-<div id="gameBtns" hidden><button id="copy">复制邀请链接</button><button id="menu">菜单 P</button></div>
+<div id="gameBtns" hidden><button id="copy">复制邀请链接</button><button id="fsGame">全屏防误触</button><button id="menu">菜单 P</button></div>
 <div id="layer" class="full" hidden><div id="panel"></div></div><div id="toast" hidden></div>
 <div id="boot" class="full"><div class="brand"><i></i> RIFTLINE</div><div id="loading">装载战场</div></div>
 <script>__CODE__</script></body></html>

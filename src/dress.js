@@ -506,8 +506,8 @@ function surroundings(scene,map,pal){
   sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-r,right:r,bottom:-r,top:r,near:.5,far:r*5});
   sun.shadow.camera.updateProjectionMatrix();
-  const res=train?3072:4096;
-  sun.shadow.mapSize.set(res,res);sun.shadow.bias=train?-.000037:-.00021;sun.shadow.normalBias=train?.021:.057;
+  const res=2048;
+  sun.shadow.mapSize.set(res,res);sun.shadow.bias=train?-.000048:-.00024;sun.shadow.normalBias=train?.024:.062;
   if(train){
     const fill=new T.DirectionalLight(0xc2dfff,.86);
     const hemi=new T.HemisphereLight(0xbad7ff,0xffdebd,1.42);
@@ -571,7 +571,8 @@ function trainFloor(map){
   return {geometry,update};
 }
 function paintGround(scene,map,pal,renderer){
-  const scale=map.id===4?Math.min(24,Math.floor(renderer.capabilities.maxTextureSize/map.w)):Math.min(17,Math.min(3584,renderer.capabilities.maxTextureSize)/Math.max(map.w,map.d));
+  const maxTex=Math.min(2048,renderer.capabilities.maxTextureSize||2048);
+  const scale=map.id===4?Math.min(18,Math.floor((renderer.capabilities.maxTextureSize||4096)/map.w)):Math.min(12,maxTex/Math.max(map.w,map.d));
   const paint=document.createElement('canvas');
   paint.width=Math.round(map.w*scale);paint.height=Math.round(map.d*scale);
   const c=paint.getContext('2d');
@@ -935,7 +936,10 @@ function release(scene){
     if(o.isInstancedMesh)o.dispose();
     if(o.isDirectionalLight)o.shadow.dispose();
     if(!o.isSprite)o.geometry?.dispose();
-    if(o.material){o.material.map?.dispose();o.material.dispose();}
+    if(o.material){
+      if(o.material.map&&!o.material.map.userData?.shared)o.material.map.dispose();
+      o.material.dispose();
+    }
   });
 }
 

@@ -432,7 +432,7 @@ function bakeEnv(pmrem,pal){
   envScene.add(dome);
   const rt=pmrem.fromScene(envScene,0,.1,60);
   dome.geometry.dispose();dome.material.dispose();
-  return rt.texture;
+  return rt;
 }
 export function createWalk(canvas,onUse,onGlass,onPad){
   const glTest=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
@@ -450,15 +450,22 @@ export function createWalk(canvas,onUse,onGlass,onPad){
   const camera=new T.PerspectiveCamera(72,1,.055,900);
   const ctrl=controller(onGlass),p=ctrl.p;
   ctrl.enablePads(true);
-  const scene=new T.Scene(),world=new T.Group(),terrain=new T.Group(),shells=new T.Group();
-  scene.add(world,terrain,shells);
+  const scene=new T.Scene(),world=new T.Group(),terrain=new T.Group(),shells=new T.Group(),monuments=new T.Group();
+  scene.add(world,terrain,shells,monuments);
   const cable=new T.Mesh(new T.CylinderGeometry(.019,.025,1,8),new T.MeshBasicMaterial({color:0x62f6e7}));
   const grappleTip=new T.Mesh(new T.SphereGeometry(.095,12,8),new T.MeshBasicMaterial({color:0xffc552}));
   const a=new T.Vector3(),b=new T.Vector3(),axis=new T.Vector3(0,1,0);
   cable.visible=grappleTip.visible=false;scene.add(cable,grappleTip);
-  let active=false,drag=false,sky=null,mx=0,my=0,oldW=0,oldH=0;
+  let active=false,drag=false,sky=null,mx=0,my=0,oldW=0,oldH=0,contextLost=false;
   let ads=false,sensitivity=1,aimSpeed=.8,current=null,prevFlags='',updateTerrain;
   let shadowTime=0,pending=false,pixelBudget=software?960*540:1920*1080,dprScale=software?.58:1,emaDt=.016,dprCheck=0;
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;},false);
+  canvas.addEventListener('webglcontextrestored',()=>{
+    contextLost=false;
+    for(const rt of envCache.values())rt?.dispose?.();
+    envCache.clear();current=null;oldW=oldH=0;
+    if(activeMap)load(activeMap,false);
+  },false);
   function quality(q=1){
     if(software)return;
     const next=[1920*1080,2560*1440,3840*2160][q]||2560*1440;
@@ -589,14 +596,24 @@ export function createWalk(canvas,onUse,onGlass,onPad){
     if(spawn!==false){heldMoves.clear();reset();active=true;ads=false;}
     activeMap=map;
     ctrl.set(map,spawn);
+    if(contextLost)return;
     const pal=palettes[map.id]||palettes[0];
     const same=current===map.id,flags=JSON.stringify(map.flags||[]);
     if(!same){
       release(world);world.clear();world.fog=null;
+      release(monuments);monuments.clear();
       sky=surroundings(world,map,pal);if(map.id===4)armor(world,map);else landscape(world,map);scene.fog=world.fog;
+      animateLandmark=map.id===4?null:landmarks(monuments,map,pal);
       if(pmrem){
-        if(!envCache.has(map.id))envCache.set(map.id,bakeEnv(pmrem,pal));
-        scene.environment=envCache.get(map.id);
+        if(!envCache.has(map.id)){
+          if(envCache.size>=3){
+            const oldest=envCache.keys().next().value;
+            envCache.get(oldest)?.dispose?.();
+            envCache.delete(oldest);
+          }
+          envCache.set(map.id,bakeEnv(pmrem,pal));
+        }
+        scene.environment=envCache.get(map.id).texture;
       }
     }
     if(!same||prevFlags!==flags){
@@ -609,7 +626,6 @@ export function createWalk(canvas,onUse,onGlass,onPad){
         trainParts=plan.parts;
         release(shells);shells.clear();structures(shells,plan,pal);
         interior(shells,plan);
-        animateLandmark=map.id===4?null:landmarks(shells,map,pal);
       }
       trainParts?.apply(map.flags);
       if(!software)renderer.shadowMap.needsUpdate=true;
@@ -620,7 +636,7 @@ export function createWalk(canvas,onUse,onGlass,onPad){
     camera.updateMatrixWorld();
   }
   function frame(dt,beforeRender){
-    if(current===null)return;
+    if(current===null||contextLost)return;
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height)return;
     if(width!==oldW||height!==oldH)applyResolution(width,height);

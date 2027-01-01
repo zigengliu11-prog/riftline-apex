@@ -288,7 +288,10 @@ export function interior(scene,map){
     map.parts?.panels(g,ranges);
     g.setAttribute('position',new T.Float32BufferAttribute(geo,3));
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    const texture=new T.CanvasTexture(atlas());texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
-    scene.add(new T.Mesh(g,new T.MeshBasicMaterial({map:texture})))
+    if(!interior._tex){
+      const texture=new T.CanvasTexture(atlas());texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+      texture.userData.shared=true;interior._tex=texture;
+    }
+    scene.add(new T.Mesh(g,new T.MeshBasicMaterial({map:interior._tex})))
   }
 }
