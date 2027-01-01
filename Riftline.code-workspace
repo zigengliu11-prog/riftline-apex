@@ -1,0 +1,18 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "search.exclude": {
+      "**/node_modules": true,
+      "**/dist": true,
+      "**/dist-split": true,
+      "**/.preview": true,
+      "**/src/bootBank.js": true,
+      "**/src/postcards.js": true
+    },
+    "files.encoding": "utf8"
+  }
+}

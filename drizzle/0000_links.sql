@@ -1,0 +1,1 @@
+CREATE TABLE links (room TEXT NOT NULL, uid TEXT NOT NULL, secret TEXT NOT NULL, tick INTEGER NOT NULL, body TEXT NOT NULL, wire TEXT, PRIMARY KEY(room,uid));

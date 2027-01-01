@@ -1,0 +1,188 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a161e"><link rel="icon" href="data:,"><title>裂境战线 · RIFTLINE</title>
+<style>
+:root{--cyan:#72efff;--hi:#ffb349;--rule:#bedbf82e;--fg:#f2fbff}
+*{box-sizing:border-box}html,body{margin:0;overflow:hidden;background:#0c1a23;color:var(--fg);height:100%;font:16px "Microsoft YaHei",system-ui,sans-serif;user-select:none}button,input,select{font:inherit;color:inherit;border:0;outline:0}
+button{appearance:none;cursor:pointer;background:#10212eea;transition:.12s;display:inline-flex;justify-content:center;align-items:center;gap:10px;font-weight:700;padding:12px 20px;border:1px solid var(--rule);white-space:nowrap}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid white;outline-offset:2px}
+button:hover{background:#233847;border-color:var(--cyan)}button:active{transform:scale(.982)}
+button.main{color:#191d23;background:linear-gradient(108deg,#ffbd5d,#ff9636 92%);font-weight:900;border:0;letter-spacing:.1em;clip-path:polygon(0 0,100% 0,100% 77%,calc(100% - 14px) 100%,0 100%)}button.main:hover{background:#ffd079}
+button:disabled{pointer-events:none;opacity:.52}button svg{width:1.2em;height:1.2em}input,select{background:#0c1926c9;border:1px solid var(--rule);padding:10px 15px;min-width:0}input{width:152px}label{display:flex;align-items:center;gap:12px}small{font-size:13px;color:#abbfcf}
+#v,#hud,.full{position:fixed;inset:0;width:100%;height:100%}#hud{pointer-events:none}#v{outline:0;touch-action:none}
+[hidden]{display:none!important}
+#home{background:linear-gradient(90deg,#071420fc 1%,#091a29ec 22%,#0b1a28b0 41%,#07161805 68%),linear-gradient(0deg,#04101eef,transparent 26%,transparent 74%,#0c172b88);padding:0 5vw;display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto}
+header,footer,.row{display:flex;align-items:center;gap:14px}header,footer{justify-content:space-between}header{height:8.2vh;min-height:52px;border-bottom:1px solid var(--rule)}footer{height:7.2vh;min-height:46px;border-top:1px solid var(--rule);color:#d0e0ea;font-size:13px}
+.brand{display:flex;align-items:center;gap:11px;font:bold italic 24px Arial;letter-spacing:.15em}.brand i{display:block;background:var(--cyan);width:39px;height:27px;clip-path:polygon(0 100%,40% 0,100% 0,88% 31%,51% 31%,41% 56%,71% 56%,87% 100%,60% 100%,45% 65%,28% 100%)}
+.right{margin-left:auto}
+#home main{width:min(548px,55vw);padding:8px 0}
+.kicker{font:700 13px Arial,"Microsoft YaHei";letter-spacing:.16em;color:var(--cyan);display:flex;align-items:center;gap:10px}
+.kicker:before{content:'';width:29px;height:3px;display:inline-block;background:currentColor;transform:skewX(-22deg)}
+h1{margin:.06em 0 .14em;font-size:clamp(42px,min(5.5vw,7.4vh),78px);font-weight:1000;line-height:1.05;letter-spacing:.05em;text-shadow:0 4px 20px #060c1b66;transform:skew(-5deg);transform-origin:left bottom}
+h2{font-size:33px;margin:8px 0 18px}h3{font-size:17px;margin:0}
+#soldiers{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:.75vh 0}
+#soldiers button{padding:6px 2px 5px;flex-direction:column;gap:3px;color:#ccdce6;position:relative;background:#0c1d2bd9;border-top:3px solid var(--hc);font-size:13px}
+#soldiers button svg{width:22px;height:22px;color:var(--hc)}
+#soldiers button.on,#soldiers button:hover{color:white;background:linear-gradient(180deg,color-mix(in srgb,var(--hc) 32%,#0b1925),#0b1925);border-color:var(--hc);box-shadow:0 0 16px color-mix(in srgb,var(--hc) 26%,transparent)}
+#soldiers button.on:after{content:'';position:absolute;bottom:0;right:0;border:5px solid transparent;border-right-color:var(--hc);border-bottom-color:var(--hc)}
+#skillBox{background:#091826cc;border:1px solid var(--rule);border-left:3px solid var(--cyan);padding:6px 11px;margin:4px 0 .85vh}
+#description,#ultDesc{font-size:12.5px;line-height:1.38;color:#c3d6df;margin:1px 0 0}
+#ultRow{margin-top:4px;padding-top:4px;border-top:1px dashed #9ec8de29;font-size:13px}
+#ultAbility{color:var(--hi)}
+#squadBar{display:flex;align-items:center;gap:6px;margin-bottom:.8vh}
+#squadBar button{flex:1;padding:6px 8px;font-size:13px;background:#0a1927d8;color:#bfd3e0;border:1px solid #3c5c72}
+#squadBar button.on{border-color:var(--cyan);color:var(--cyan);background:#123344}
+#squadBar #botToggle{flex:1.25}
+#squadBar #botToggle.pvp{border-color:var(--hi);color:var(--hi);background:#2b1f10d9}
+#arena{display:flex;align-items:center;text-align:left;gap:12px;width:100%;justify-content:flex-start;padding:7px 12px;background:#0a1724d4;border-left:3px solid var(--cyan);margin-bottom:.9vh}
+#arena strong{font-size:17px;display:block}#arena small{font-weight:400}
+#thumb{height:44px;width:84px}
+#lobbyButtons button{height:48px;font-size:17px;flex:1}
+#lobbyButtons .main{flex:1.45}
+#lobbyButtons #friends{flex:.9;color:var(--cyan);padding-inline:10px}
+#lobbyButtons{gap:9px}#lobbyButtons button{white-space:nowrap;padding-inline:10px}
+#friendHost{width:100%;padding:15px 10px;margin:6px 0 24px}#friendRow{gap:8px}#friendRow input{flex:1;min-width:110px;user-select:text}#panel #friendJoin{flex:0 0 auto;color:var(--cyan);border-color:#47808c}#friendHint{display:block;color:#a6c9db;font-size:14px;margin:12px 0 24px}#panel:has(#friendHost){max-height:93dvh;overflow:auto}
+@media(max-width:950px){#lobbyButtons button{font-size:15px}}
+#regions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-top:8px}
+#regions div{display:flex;gap:5px;flex:1}
+#regions button{min-height:30px;white-space:nowrap;flex:1;padding:4px 8px;font-size:13px;color:#c4d5e0;background:#0a1a2bd9;border:1px solid #406075}
+#regions button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);background:#123444}
+#regions button:disabled{opacity:.63}
+#regions>button{flex:0 0 auto}
+#regions>span{width:100%;font-size:13px;line-height:1.35;color:#bdd2df}
+#regions:not([hidden])+#inviteInfo{display:none}
+#inviteInfo{margin-top:9px;font-size:13px;line-height:1.45;color:#c5d7df}#inviteInfo b{color:var(--cyan)}
+#idcard{position:absolute;bottom:14vh;right:5vw;text-shadow:0 2px 6px #000;text-align:right;pointer-events:none}
+#idcard b{font-weight:1000;font-style:italic;font-size:clamp(36px,4vw,68px);letter-spacing:.08em}
+#idcard p{font:700 14px monospace;color:#ddf1ff;letter-spacing:.14em;margin:2px}
+kbd{border:1px solid #9dafbd83;padding:2px 6px;color:white;margin-right:2px;font:bold 12px system-ui;border-radius:3px;background:#0c1d2e99}
+#layer{display:grid;place-items:center;background:#05101bbd;backdrop-filter:blur(8px);overflow:auto;z-index:3;padding:16px}
+#panel{background:#0b1926f7;border:1px solid #9beafa47;border-top:3px solid var(--cyan);padding:clamp(20px,3vw,44px);width:min(570px,96%);box-shadow:0 26px 100px #0008}
+#panel.wide{width:min(1180px,96%)}#panel p{line-height:1.65;color:#c4d3df}
+#panel .row{margin-top:12px;flex-wrap:wrap}#panel .row button{flex:auto}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.tabs button{border-bottom:2px solid #7392a2}.tabs button.selected{color:var(--cyan);background:linear-gradient(#122832,#1b4046);border-color:var(--cyan)}
+.maps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+.maps button{display:flex;flex-direction:column;align-items:start;white-space:normal;text-align:left;gap:6px;padding:10px;min-width:0}
+.maps button.selected{border-color:var(--cyan);background:#17343b}.maps b{font-size:19px}.maps canvas{width:100%;height:auto}
+.maps p{font-size:14px;line-height:1.55;margin:3px 0;font-weight:400}.numbers{font:bold 15px monospace;color:var(--cyan)}
+#toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#0c1b28e8;border-left:3px solid var(--cyan);padding:10px 16px;font-weight:bold;pointer-events:none;z-index:6;max-width:90%;text-align:center}
+#panel a{color:var(--cyan);overflow-wrap:anywhere}
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;font-size:14px;color:#cbdae3}
+#boot{background:#081622;display:grid;place-content:center;text-align:center;z-index:7;line-height:2.2}
+#boot .brand{margin:auto}.tint{color:var(--cyan)}
+#tools button,header button{font-size:14px;padding:9px 13px;background:#0c1b28ac}
+#gameBtns{display:flex;gap:6px;position:fixed;right:18px;bottom:17%;opacity:.94}#gameBtns button{font-size:14px;padding:8px 12px}
+@media(max-height:760px){h1{font-size:44px}#home main{padding:6px 0}#soldiers button{padding:5px 0;font-size:13px}#soldiers button svg{width:21px;height:21px}#skillBox{padding:6px 10px}#arena{padding:6px 12px}#lobbyButtons button{height:45px}}
+@media(max-width:960px){.maps,.tabs{grid-template-columns:repeat(2,1fr)}#home main{width:min(530px,68vw)}footer .right{display:none}}
+@media(max-width:690px){#home{padding:0 4vw;background:linear-gradient(90deg,#061323ee,#06132384)}#idcard,.brand span,footer{display:none}#home main{width:100%;margin:auto}header{min-height:50px}header label{font-size:0}input{width:110px}#soldiers button{font-size:13px}.maps{grid-template-columns:1fr 1fr}.keys{grid-template-columns:1fr}#lobbyButtons button{font-size:16px;padding:10px}}
+#panel.controls{max-height:calc(100dvh - 32px);overflow:auto;scrollbar-color:#548494 #081622}
+#layer:not([hidden])~#toast{top:8px}
+@media(max-height:825px){
+ #panel.controls{padding:20px 30px}
+ #panel.controls h2{font-size:28px;margin:4px 0 12px}
+ #panel.controls .keys{row-gap:7px}
+ #panel.controls .row{margin-top:8px}
+ #panel.controls button,#panel.controls select{padding:7px 14px}
+ #panel.controls p{margin:10px 0}
+}
+#panel.controls{width:min(946px,98%);padding:26px 34px 30px}
+#panel.controls h2{margin:5px 0 14px;font-size:29px}
+.config{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:30px;padding:12px 0 19px;border-block:1px solid var(--rule)}
+.config section{min-width:0;display:grid;grid-template-rows:38px repeat(4,minmax(44px,1fr));align-items:center}
+.config .mixer{grid-template-rows:38px repeat(6,41px)}
+.mixer .fader:nth-child(5){position:relative}
+.mixer .fader:nth-child(5)::before{content:'';position:absolute;inset:-5px 0 auto;height:1px;background:var(--rule)}
+.mixer{padding-left:28px;border-left:1px solid var(--rule)}
+.controls h3{font-size:16px;letter-spacing:.08em;color:var(--cyan)}
+.controls .sectionHead{display:flex;align-items:center;gap:11px}
+.sectionHead h3{margin-right:auto}
+.controlsPanel label{display:grid;grid-template-columns:90px minmax(0,1fr) 40px;gap:9px;font-size:15px}
+#panel .controlsPanel select{grid-column:2/4;padding:6px 12px;font-size:14px}
+#panel.controls input[type=range]{height:22px;padding:0;margin:0;width:100%;cursor:pointer;accent-color:var(--cyan);background:transparent;border:0}
+.fader{display:grid;grid-template-columns:68px minmax(0,1fr) 47px 64px;gap:12px;align-items:center;font-size:15px}
+.fader input{appearance:none;--track:#415665;--accent:var(--cyan)}
+#panel .fader input[type=range]{background:linear-gradient(to right,var(--accent) var(--fill),var(--track) var(--fill)) center/100% 4px no-repeat}
+.fader input::-webkit-slider-thumb{appearance:none;width:12px;height:16px;border:1px solid #a1f0ff;background:#dcfaff;border-radius:2px;box-shadow:0 0 7px #72efff44}
+.fader input::-moz-range-thumb{width:12px;height:16px;border:1px solid #a1f0ff;background:#dcfaff;border-radius:2px}
+.fader output,.controlsPanel span{font:600 14px/1.3 Consolas,monospace;text-align:right}
+#panel.controls .mixer button,.roomNote button{padding:6px 10px;font-size:13px;gap:6px}
+#panel.controls #resetMix{color:#b6c9d8;background:none;border:0;padding-inline:2px}
+#panel.controls #resetMix:hover{color:white}
+#mute[aria-pressed=true]{color:var(--cyan);border-color:#72efff70;background:#15404c}
+#mute[aria-pressed=false]{color:var(--hi);border-color:#ffb34980}
+.fader button svg{width:10px;height:10px;color:var(--cyan)}
+.mixer.muted .fader,.silent output,.silent button{opacity:.63}
+.shortcuts{margin-top:16px}
+.controls .keys{margin:13px 0 0;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px 14px;font-size:13px}
+.controls .keys>div{white-space:nowrap}
+#panel.controls .actions{margin-top:24px}
+.roomNote{display:flex;align-items:center;justify-content:space-between;margin-top:19px;gap:12px;font-size:13px;color:#c1d4e0}
+@media(max-height:760px){
+ #panel.controls{padding:16px 26px 20px}
+ #panel.controls h2{font-size:24px;margin:3px 0 10px}
+ .config{padding:6px 0 10px}.config section{grid-template-rows:36px repeat(4,minmax(40px,1fr))}.config .mixer{grid-template-rows:36px repeat(6,37px)}
+ .mixer .fader:nth-child(5)::before{top:-3px}
+ .shortcuts{margin-top:11px}.controls .keys{margin-top:10px;row-gap:9px}
+ #panel.controls .actions,.roomNote{margin-top:14px}
+}
+@media(max-width:890px){
+ #panel.controls{width:min(570px,100%);padding:18px 24px}
+ .config{grid-template-columns:1fr;gap:12px}
+ .mixer{order:-1;padding:0 0 12px;border:0;border-bottom:1px solid var(--rule)}
+ .controls .keys{grid-template-columns:1fr 1fr}
+}
+@media(max-width:510px){
+ #panel.controls{padding:16px 12px}.fader{grid-template-columns:58px minmax(0,1fr) 39px 48px;gap:6px;font-size:13px}
+ #panel.controls .fader button{padding-inline:2px}.fader button svg{display:none}
+ .controls .keys{grid-template-columns:1fr}.controls .sectionHead{gap:6px}
+}
+#panel.wide{max-height:calc(100dvh - 32px);overflow:auto;scrollbar-color:#548494 #081622}
+.pickHead,.maps .place{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pickHead{margin:5px 0 16px}
+.pickHead h2{margin:0}
+#switchPlan{font-size:14px;padding:8px 14px}
+.maps button{justify-content:flex-start}.maps p{text-wrap:pretty}
+.maps .mapPhoto{width:100%;position:relative;background:#071522;overflow:hidden}
+.maps img,.maps canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.mapPhoto span{position:absolute;top:8px;left:8px;color:#051820;background:var(--cyan);padding:3px 7px;font-weight:700;font-size:12px}
+.maps .place{margin-top:5px;width:100%}
+.maps .place small{font-size:12px;font-weight:500;letter-spacing:.02em;white-space:nowrap}
+.maps .specialty{font-size:13px;color:var(--cyan)}
+.maps p{color:#c1d0da}
+#panel .mapActions{justify-content:space-between;margin-top:18px}
+#panel .mapActions button{flex:none;min-width:100px}
+@media(max-height:735px){#panel.wide{padding:18px 26px}.wide h2{font-size:26px}.wide .maps{margin-top:12px}.wide .pickHead{margin:3px 0 10px}.wide .tabs button{padding:9px}.wide p{font-size:14px}}
+
+</style></head>
+<body><canvas id="v" tabindex="0"></canvas><canvas id="hud"></canvas>
+<div class="full" id="home">
+<header><div class="brand"><i></i><span>RIFTLINE</span></div><div class="row"><label>呼号<input autocomplete="off" maxlength="9" id="name" aria-label="呼号"></label><button id="settings">操作设置</button></div></header>
+<main>
+<div id="modeLabel" class="kicker">6 V 6　/　机动据点战</div>
+<h1>裂境战线</h1>
+<div class="row"><h3>选择传奇战员 (10)</h3><small id="gunName" class="right"></small></div>
+<div id="soldiers"></div>
+<div id="skillBox">
+<div class="row"><b id="ability"></b><small id="cd" class="right"></small></div>
+<div id="description"></div>
+<div class="row" id="ultRow"><b id="ultAbility"></b><small class="right">X 终极绝招</small></div>
+<div id="ultDesc"></div>
+</div>
+<div id="squadBar" role="group" aria-label="编队规模与人机补位">
+<button type="button" data-team="2">2v2 双人</button>
+<button type="button" data-team="3">3v3 小队</button>
+<button type="button" data-team="6">6v6 混战</button>
+<button type="button" id="botToggle">人机补位: 开</button>
+</div>
+<button id="arena"><canvas id="thumb" width="226" height="120"></canvas><div><strong id="mapTitle"></strong><small id="detail"></small></div><span class="right" id="mapLink">更换地图</span></button>
+<div class="row" id="lobbyButtons"><button class="main" id="play">开始作战</button><button id="host">创建联机房</button><button id="friends" hidden>好友直连</button></div>
+<div id="regions" hidden></div>
+<div id="inviteInfo"></div>
+</main>
+<div id="idcard"><b id="heroName"></b><p id="type"></p></div>
+<footer><span id="ruleHint">占领 B 点持续得分　/　进化护甲　/　裂境空投争夺</span><span class="right"><kbd id="hookKey">F</kbd> 钩爪　<kbd>Q</kbd> 战技　<kbd>X</kbd> 终极绝招　<kbd>E</kbd> 互动/空投</span></footer>
+</div>
+<div id="gameBtns" hidden><button id="copy">复制邀请链接</button><button id="menu">菜单 P</button></div>
+<div id="layer" class="full" hidden><div id="panel"></div></div><div id="toast" hidden></div>
+<div id="boot" class="full"><div class="brand"><i></i> RIFTLINE</div><div id="loading">装载战场</div></div>
+<script>__CODE__</script></body></html>

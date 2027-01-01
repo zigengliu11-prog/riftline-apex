@@ -1,0 +1,5 @@
+const {spawnSync}=require('node:child_process');const path=require('node:path');
+const files=["battle-net-check","command16-test","command17-test","edge13-test","edge15-test","invite23-test","migration18-test","motion12-test","outage15-test","preview15-test","push16-test","relay12-test","route20-test","socket19-test","weak20-test","weak21-test","wire22-test","rail18-test","parkour18-test","world-fx-test","apex24-test"];
+let failed=0;
+for(const file of files){const r=spawnSync(process.execPath,[path.resolve(__dirname,file+'.mjs')],{cwd:path.resolve(__dirname,'..'),encoding:'utf8'});if(r.status===0)console.log('PASS',file);else{failed++;console.error('FAIL',file,(r.stderr||r.stdout).slice(-1100))}}
+console.log(files.length-failed,'/',files.length,'test groups passed');if(failed)process.exitCode=1;

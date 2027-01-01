@@ -1,0 +1,29 @@
+{
+  "name": "riftline-studio",
+  "version": "23.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node serve.cjs",
+    "dev": "node serve.cjs --dev",
+    "build": "node make.cjs --static",
+    "build:split": "npm run build && node split.cjs",
+    "build:relay": "node make.cjs",
+    "test": "node tests/run.cjs",
+    "test:relay": "node devserver.cjs --test",
+    "test:browser": "node tests/smoke.cjs",
+    "test:seats": "node tests/v23seats.cjs friends 20500 0",
+    "test:wan": "node tests/v23seats.cjs friendswan 20500 0"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "peerjs": "1.5.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.57.0"
+  }
+}

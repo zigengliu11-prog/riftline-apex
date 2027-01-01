@@ -1,0 +1,11 @@
+node_modules/
+.preview/
+worker/index.js
+regional/Play.html
+.env
+.env.*
+!.env.example
+*.log
+tests/*.json
+tests/*.jpg
+dist-split/

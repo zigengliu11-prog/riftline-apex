@@ -1,0 +1,32 @@
+services:
+  game:
+    build: .
+    restart: unless-stopped
+    environment:
+      REGION: "${REGION:?Set REGION to cn, sg or jp}"
+      CN_ORIGIN: "${CN_ORIGIN:-}"
+      SG_ORIGIN: "${SG_ORIGIN:-}"
+      JP_ORIGIN: "${JP_ORIGIN:-}"
+      SITE_ORIGIN: "${SITE_ORIGIN:-}"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      game:
+        condition: service_healthy
+    environment:
+      GAME_DOMAIN: "${GAME_DOMAIN:?Set the public hostname of this server}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls_data:/data
+      - caddy_config:/config
+volumes:
+  tls_data:
+  caddy_config:
