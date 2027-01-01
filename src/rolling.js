@@ -523,19 +523,7 @@ function engine(g,z,sign){
 function alloyFinish(){
   const map=new T.CanvasTexture(stamp());
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-  const mat=new T.MeshPhongMaterial({map,vertexColors:true,shininess:32,specular:0x4a535c});
-  // Approximate the broad sunlit horizon reflection as a grazing highlight
-  // without a cubemap render or an additional full-screen pass.
-  mat.onBeforeCompile=s=>{
-    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
-      float fres=1.0-saturate(dot(normal,normalize(vViewPosition)));
-      vec3 env=vec3(.62,.8,1.) * (fres*fres*.21+.018);
-      outgoingLight+=env*(.4+.5*diffuseColor.rgb);
-      outgoingLight+=max(vec3(0.),diffuseColor.rgb-1.)*.64;
-      #include <opaque_fragment>
-    `);
-  };
-  return mat;
+  return new T.MeshStandardMaterial({map,vertexColors:true,roughness:.36,metalness:.62,envMapIntensity:1.25});
 }
 export function rollingStock(scene,m){
   const g=forge();

@@ -553,7 +553,7 @@ export function landmarks(scene,map,pal){
     geo.setAttribute('color',new T.Float32BufferAttribute(o.c,3));
     geo.setIndex(o.i);geo.computeVertexNormals();geo.computeBoundingSphere();
     const props={vertexColors:true,side:T.DoubleSide};
-    const material=i?new T.MeshBasicMaterial(props):new T.MeshPhongMaterial({...props,specular:0x192832,shininess:28});
+    const material=i?new T.MeshBasicMaterial(props):new T.MeshStandardMaterial({...props,roughness:.44,metalness:.52,envMapIntensity:1.15});
     const mesh=new T.Mesh(geo,material);
     mesh.name=i?'Landmark lights':'Arena landmarks';
     mesh.receiveShadow=!i;mesh.castShadow=!i&&![0,2,7].includes(id);

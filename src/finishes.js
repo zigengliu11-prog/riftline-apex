@@ -141,12 +141,22 @@ export function shellFinish(material,mesh,map){
  }
  mesh.geometry.setAttribute('cladding',new T.InstancedBufferAttribute(faces,1));
  const inject=material.onBeforeCompile,tex=atlas();
- material.customProgramCacheKey=()=> 'clad-v2';
+ material.customProgramCacheKey=()=> 'clad-v3';
  material.onBeforeCompile=s=>{
     inject(s);
     s.uniforms.sheet={value:tex};
     s.vertexShader='attribute float cladding; varying float kind;\n'+s.vertexShader.replace('facePos=position*dims;','facePos=position*dims;kind=cladding;');
-    s.fragmentShader='uniform sampler2D sheet; varying float kind;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`
+    s.fragmentShader='uniform sampler2D sheet; varying float kind;\n'+s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      if(abs(kind-8.)<.1)roughnessFactor=.12;
+      else if(kind<.5||abs(kind-3.)<.1)roughnessFactor=clamp(roughnessFactor*.76,.14,.74);
+      else if(kind>13.5)roughnessFactor=clamp(roughnessFactor*.82,.18,.78);
+    `).replace('#include <metalnessmap_fragment>',`
+      #include <metalnessmap_fragment>
+      if(abs(kind-8.)<.1)metalnessFactor=.72;
+      else if(kind<.5||abs(kind-3.)<.1)metalnessFactor=clamp(metalnessFactor+.24,.28,.88);
+      else if(kind>13.5)metalnessFactor=clamp(metalnessFactor+.2,.24,.85);
+    `).replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       if(kind>=-.1){
         vec2 span=2.*(planeNormal.y>.5?edgeDist.xz:(planeNormal.x>.5?edgeDist.zy:edgeDist.xy));
@@ -192,13 +202,13 @@ export function shellFinish(material,mesh,map){
 export function floorFinish(material,map){
  const inject=material.onBeforeCompile,tex=atlas();
  const tile=[12,13,14,14,12,12,15,13,13,12,14,13,13,15,15,14][map.id];
- const damp=[5,8,9,15].includes(map.id)?(map.id===9?1:.63):.03;
- material.customProgramCacheKey=()=> 'ground-v3';
+ const damp=[5,8,9,15].includes(map.id)?(map.id===9?1:.63):.05;
+ material.customProgramCacheKey=()=> 'ground-v4';
  material.onBeforeCompile=s=>{
    inject(s);
    s.uniforms.sheet={value:tex};s.uniforms.tileId={value:tile};s.uniforms.damp={value:damp};
-   s.fragmentShader='uniform sampler2D sheet;uniform float tileId,damp;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`
-     #include <normal_fragment_maps>
+   s.fragmentShader='uniform sampler2D sheet;uniform float tileId,damp;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+     #include <color_fragment>
      vec2 local=floorPos*(tileId==14.?.32:.22);
      vec2 tile=vec2(mod(tileId,4.),floor(tileId*.25));
      vec3 grain=textureGrad(sheet,(tile+.006+.988*fract(local))*.25,dFdx(local)*.247,dFdy(local)*.247).rgb;
@@ -209,16 +219,18 @@ export function floorFinish(material,map){
      float joint=1.-smoothstep(0.,.003+.35*length(fwidth(local)),min(cracks.x,cracks.y));
      diffuseColor.rgb*=1.+(grain.r-.5)*sharpness*fade;
      diffuseColor.rgb*=1.+(scuff.r-.5)*.41+(surfaceDetail.g-.5)*.19-joint*.32*fade-puddle*.24;
+    `).replace('#include <roughnessmap_fragment>',`
+     #include <roughnessmap_fragment>
+     roughnessFactor=clamp(mix(.66,.10,puddle)+joint*.16-(grain.r-.5)*.14,.09,.92);
+    `).replace('#include <metalnessmap_fragment>',`
+     #include <metalnessmap_fragment>
+     metalnessFactor=clamp((tileId==14.?.38:.15)+puddle*.36,.06,.78);
+    `).replace('#include <normal_fragment_maps>',`
+     #include <normal_fragment_maps>
      float fres=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
      diffuseColor.rgb+=vec3(.14,.19,.245)*puddle*fres;
      vec2 bump=(surfaceDetail.rg-.5)*.22+(grain.r-.5)*.24;
      normal=normalize(normal+vec3(bump.x,bump.y,0.)*fade*(1.-puddle*.85));
-    `).replace('#include <roughnessmap_fragment>',`
-     #include <roughnessmap_fragment>
-     roughnessFactor=clamp(mix(.68,.11,puddle)+joint*.16-(grain.r-.5)*.14,.09,.92);
-    `).replace('#include <metalnessmap_fragment>',`
-     #include <metalnessmap_fragment>
-     metalnessFactor=clamp((tileId==14.?.38:.14)+puddle*.35,.06,.75);
     `);
   };
 }

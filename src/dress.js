@@ -796,11 +796,16 @@ function structures(scene,map,pal){
         add(lamp,x+(w>d?f:0),y+h-.23,z+(w>d?0:f),w>d?.34:w+.062,.075,w>d?d+.062:.34,z<29?0xff9974:0x82e0ff);
       }
     }else if(k==='block'){
-      // Unenterable building silhouettes have recessed blue-black ribbon windows.
+      // Quarry and range rock benches use industrial retaining trim; tall urban blocks use recessed ribbon windows.
       band(0,.33,pal.metal);band(h-.4,.3,pal.metal);
-      for(let f=2;f<h-1;f+=3.6){
-        band(f,1.03,0x24374a);band(f+1.01,.11,pal.wall);
-        band(f+.78,.07,0x4c8197);
+      if([6,13,14].includes(map.id)&&h<9.5){
+        band(h-.14,.08,0xe6b44c);
+        if(h>3.5)band(h*.5,.18,pal.metal);
+      }else{
+        for(let f=2;f<h-1;f+=3.6){
+          band(f,1.03,0x24374a);band(f+1.01,.11,pal.wall);
+          band(f+.78,.07,0x4c8197);
+        }
       }
       if(Math.min(w,d)>2)for(const i of [-1,1])for(const j of [-1,1])
         add(trim,x+i*(w/2-.18),y,z+j*(d/2-.18),.4,h,.4,pal.metal);
@@ -921,7 +926,7 @@ function structures(scene,map,pal){
     scene.add(mesh);
   }
   batch(solid,shellMaterial(),true,true);
-  batch(trim,new T.MeshLambertMaterial(),false,true);
+  batch(trim,new T.MeshStandardMaterial({roughness:.38,metalness:.58,envMapIntensity:1.15}),false,true);
   batch(lamp,new T.MeshBasicMaterial(),false,false);
   batch(far,new T.MeshLambertMaterial(),false,false);
 }

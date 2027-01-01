@@ -281,7 +281,7 @@ export function interior(scene,map){
     map.parts?.instances(shape,items);
     scene.add(shape)
   }
-  instanced(trim,new T.MeshLambertMaterial());
+  instanced(trim,new T.MeshStandardMaterial({roughness:.36,metalness:.62,envMapIntensity:1.1}));
   instanced(lights,new T.MeshBasicMaterial());
   if(geo.length){
     const g=new T.BufferGeometry();g.setIndex(indices);
