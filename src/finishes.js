@@ -110,20 +110,10 @@ function atlas(){
     }
   }
   const ground=i>=12;
-  for(let n=0;n<(ground?14500:1400);n++){
+  // Clean painted surfaces: only floors keep a light concrete grain.
+  if(ground)for(let n=0;n<4200;n++){
     const z=rnd(),x=rnd()*512,y=rnd()*512;
-    rect(x,y,ground?z*3:rnd()+.45,i===15?z*4:ground?z*3:rnd()*6,rnd()<.5?'#0a142852':'#faf9ef61')
-  }
-  for(let j=0;j<90;j++){
-    const x=rnd()*512,y=rnd()*512;
-    c.strokeStyle=rnd()<.7?'#12141928':'#ffffff27';c.lineWidth=.4+rnd()*.9;c.beginPath();c.moveTo(x,y);
-    c.lineTo(x+rnd()*25-12,y+rnd()*55);c.stroke()
-  }
-  if(!ground){
-   for(let n=0;n<95;n++){
-    const x=rnd()*512,y=rnd()*50;
-    rect(x,y,rnd()*5,rnd()*190,'#1519190d');rect(x,520-rnd()*82,rnd()*9,94,'#44251114')
-   }
+    rect(x,y,z*2.4,i===15?z*3:z*2.4,rnd()<.5?'#0a142830':'#faf9ef38');
   }
   c.restore()
  }
@@ -141,7 +131,7 @@ export function shellFinish(material,mesh,map){
  }
  mesh.geometry.setAttribute('cladding',new T.InstancedBufferAttribute(faces,1));
  const inject=material.onBeforeCompile,tex=atlas();
- material.customProgramCacheKey=()=> 'clad-v3';
+ material.customProgramCacheKey=()=> 'clad-v4';
  material.onBeforeCompile=s=>{
     inject(s);
     s.uniforms.sheet={value:tex};
@@ -183,17 +173,9 @@ export function shellFinish(material,mesh,map){
         vec3 sampleRGB=textureGrad(sheet,at,dFdx(coord)*.243,dFdy(coord)*.243).rgb;
         float detail=1.-smoothstep(.15,.5,max(fw.x,fw.y));
         vec3 baseLayer=diffuseColor.rgb;
-        float weight=(kind<3.5?.91:.67)*detail;
-        diffuseColor.rgb*=mix(vec3(1.),clamp((sampleRGB-.5)*2.46+1.,.18,1.56),weight);
-        if(kind<.5||abs(kind-3.)<.1){
-          float pale=smoothstep(.75,.865,sampleRGB.g)*weight;
-          diffuseColor.rgb=mix(diffuseColor.rgb,sampleRGB*.72,pale);
-          float grime=1.-smoothstep(0.,.42+stain*.46,side.y+.5*span.y);
-          diffuseColor.rgb*=1.-.40*grime*(1.-top);
-        }
+        float weight=(kind<3.5?.42:.3)*detail;
+        diffuseColor.rgb*=mix(vec3(1.),clamp((sampleRGB-.5)*1.9+1.,.45,1.4),weight);
         if(abs(kind-8.)<.1)diffuseColor.rgb=mix(baseLayer,sampleRGB*sampleRGB*.85,.84);
-        float edgeInk=1.-smoothstep(.015,fw.x+.06,edge);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.33,.31),.38*edgeInk*detail);
       }
     `);
  };
@@ -203,7 +185,7 @@ export function floorFinish(material,map){
  const inject=material.onBeforeCompile,tex=atlas();
  const tile=[12,13,14,14,12,12,15,13,13,12,14,13,13,15,15,14][map.id];
  const damp=[5,8,9,15].includes(map.id)?(map.id===9?1:.63):.05;
- material.customProgramCacheKey=()=> 'ground-v4';
+ material.customProgramCacheKey=()=> 'ground-v5';
  material.onBeforeCompile=s=>{
    inject(s);
    s.uniforms.sheet={value:tex};s.uniforms.tileId={value:tile};s.uniforms.damp={value:damp};
@@ -217,8 +199,8 @@ export function floorFinish(material,map){
      float sharpness=tileId==14.?.85:1.2;
      vec2 cracks=abs(fract(floorPos/vec2(3.4,4.1)+.5)-.5);
      float joint=1.-smoothstep(0.,.003+.35*length(fwidth(local)),min(cracks.x,cracks.y));
-     diffuseColor.rgb*=1.+(grain.r-.5)*sharpness*fade;
-     diffuseColor.rgb*=1.+(scuff.r-.5)*.41+(surfaceDetail.g-.5)*.19-joint*.32*fade-puddle*.24;
+     diffuseColor.rgb*=1.+(grain.r-.5)*sharpness*.45*fade;
+     diffuseColor.rgb*=1.+(scuff.r-.5)*.14+(surfaceDetail.g-.5)*.08-joint*.22*fade-puddle*.2;
     `).replace('#include <roughnessmap_fragment>',`
      #include <roughnessmap_fragment>
      roughnessFactor=clamp(mix(.66,.10,puddle)+joint*.16-(grain.r-.5)*.14,.09,.92);

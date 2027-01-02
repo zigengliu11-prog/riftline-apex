@@ -1,3 +1,4 @@
+import {apexCover} from './cover.js';
 import {base,grid} from './coords.js';
 import {streets} from './streets.js';
 import {orbit} from './orbit.js';
@@ -65,7 +66,7 @@ export function world(id,flags=[false,false,false]){
  const key=id+':'+flags.map(Number).join('');
  if(cache.has(key))return cache.get(key);
  const m=base(id,flags);
- (id<2?streets:id<4?orbit:id<5?train:id<10?ranges:fronts)(m);m.rule=variant(id);
+ (id<2?streets:id<4?orbit:id<5?train:id<10?ranges:fronts)(m);apexCover(m);m.rule=variant(id);
  m.nav=grid(m);m.paths=[m.start,m.end].map(pos=>m.nav.path(pos,m.goal));
  for(const b of m.boxes){
   b.l=b.x-b.w/2;b.r=b.x+b.w/2;b.f=b.z-b.d/2;b.b=b.z+b.d/2;b.t=b.y+b.h;

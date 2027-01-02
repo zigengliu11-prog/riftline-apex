@@ -167,45 +167,42 @@ function shellMaterial(){
     `);
     s.fragmentShader='uniform sampler2D roughTile, uCoat, uPits;\n'+vary+s.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
+      // Apex-style clean painted hard-surface: broad colour blocking, large
+      // panel seams, a lit bevel on every edge and soft contact shading.
       vec2 uv=planeNormal.y>.5?globalPos.xz:(planeNormal.x>.5?globalPos.zy:globalPos.xy);
       vec3 margins=edgeDist-abs(facePos)+planeNormal*100.;
       float edge=min(min(margins.x,margins.y),margins.z);
-      vec2 grid=abs(fract(uv*.5+.5)-.5)*2.;
       vec2 fw=max(fwidth(uv),vec2(.002));
-      float seam=1.-min(smoothstep(0.,fw.x+.018,grid.x),smoothstep(0.,fw.y+.018,grid.y));
-      float fade=1.-smoothstep(.045,.28,max(fw.x,fw.y));
-      vec3 rough=texture2D(roughTile,uv*vec2(.34,.25)).rgb;
-      vec2 paintUV=uv*vec2(.25,.31);
-      vec3 coat=texture2D(uCoat,paintUV).rgb;
-      vec2 scratch=texture2D(uPits,paintUV).xy*2.-1.;
-      float stain=texture2D(roughTile,uv*vec2(.115,.044)).g-.5;
-      float bevel=1.-smoothstep(0.,.045+fwidth(edge),edge);
-      float cornerAO=smoothstep(.0,.38,edge);
-      float bolt=1.-smoothstep(.012,.023+fw.x*.4,length(grid-vec2(.084)));
-      float worn=step(.68,rough.g+rough.b*.56+bevel*.14);
-      float grain=clamp(dot(coat,vec3(.72,.23,.05))-.4,-.35,.35);
-      float wearMark=smoothstep(.53,.91,coat.r+bevel*.18+rough.g*.12);
-      diffuseColor.rgb*=1.+grain*.62-seam*.52*fade+((rough.r-.5)*.16+(rough.g-.5)*.13+stain*.22);
-      diffuseColor.rgb*=.84+.16*cornerAO;
-      diffuseColor.rgb+=vec3(.18,.21,.24)*worn*fade*(bevel+rough.b);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.38,.40,.43),wearMark*.22);
-      diffuseColor.rgb*=1.-bolt*.64*fade;
-      diffuseColor.rgb+=vec3(.14,.16,.18)*(1.-smoothstep(0.,.038+fwidth(edge),edge))*fade;
-      diffuseColor.rgb*=mix(.72,1.03,smoothstep(.04,1.35,edgeDist.y+facePos.y+planeNormal.y*4.));
+      float fade=1.-smoothstep(.06,.34,max(fw.x,fw.y));
+      vec2 pg=abs(fract(uv/vec2(3.2,2.16)+.5)-.5)*vec2(3.2,2.16);
+      float seam=(1.-smoothstep(.0,.014+fw.x*.9,pg.x))*(1.-planeNormal.y)+(1.-smoothstep(.0,.014+fw.y*.9,pg.y))*(1.-planeNormal.y);
+      seam=min(seam,1.)*step(.9,min(edge,9.));
+      float broad=texture2D(roughTile,uv*vec2(.031,.022)).g-.5;
+      float stain=0.;
+      float bevel=1.-smoothstep(0.,.06+fwidth(edge),edge);
+      float cornerAO=smoothstep(.0,.55,edge);
+      float hgt=edgeDist.y+facePos.y;
+      diffuseColor.rgb*=1.+broad*.12-seam*.2*fade;
+      diffuseColor.rgb*=.9+.1*cornerAO;
+      diffuseColor.rgb+=diffuseColor.rgb*.22*bevel*fade+vec3(.05,.055,.06)*bevel*fade;
+      diffuseColor.rgb*=mix(.6,1.,smoothstep(.0,1.5,hgt+planeNormal.y*4.));
+      diffuseColor.rgb*=1.+.05*smoothstep(1.,7.,hgt)*(1.-planeNormal.y);
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
-      float panelRough=clamp(.64-.28*worn-.18*bevel+(rough.g-.5)*.22+seam*.24,.18,.92);
-      roughnessFactor=panelRough;
+      roughnessFactor=clamp(.5+broad*.12+seam*.22-bevel*.22,.22,.86);
     `).replace('#include <metalnessmap_fragment>',`
       #include <metalnessmap_fragment>
-      metalnessFactor=clamp(.22+.46*worn+.22*bevel,.08,.85);
+      metalnessFactor=clamp(.1+.3*bevel,.05,.6);
     `).replace('#include <normal_fragment_maps>',`
        #include <normal_fragment_maps>
-       vec3 dp1=dFdx(-vViewPosition),dp2=dFdy(-vViewPosition);
-       vec2 du1=dFdx(uv),du2=dFdy(uv);
-       vec3 tx=cross(dp2,normal),ty=cross(normal,dp1);
-       vec3 ts=tx*du1.x+ty*du2.x,bs=tx*du1.y+ty*du2.y;
-       normal=normalize(normal+((scratch.x*ts+scratch.y*bs)*.52)*inversesqrt(max(1e-14,max(dot(ts,ts),dot(bs,bs))))*fade);
+       // Instances are axis-aligned (scale + translation only), so world axes
+       // equal object axes. Bend the normal toward each nearby edge to read as
+       // a rounded bevel under the sun, without adding any geometry.
+       float br=min(.085,.45*min(min(edgeDist.x,edgeDist.y),edgeDist.z));
+       vec3 m3=edgeDist-abs(facePos);
+       vec3 tilt=(1.-smoothstep(0.,br,m3))*(1.-planeNormal)*sign(facePos);
+       float keep=1.-smoothstep(br*.6,br*2.4,fwidth(edge));
+       normal=normalize(normal+mat3(viewMatrix)*tilt*.85*keep);
     `);
   };
   return m;
@@ -593,10 +590,10 @@ function paintGround(scene,map,pal,renderer){
       c.restore();
     }
   }
-  c.strokeStyle='rgba(31,47,50,.22)';c.lineWidth=.044;
+  c.strokeStyle='rgba(31,47,50,.16)';c.lineWidth=.05;
   c.beginPath();
-  for(let i=0;i<map.w;i+=2){c.moveTo(i,0);c.lineTo(i,map.d)}
-  for(let i=0;i<map.d;i+=2){c.moveTo(0,i);c.lineTo(map.w,i)}
+  for(let i=0;i<map.w;i+=4){c.moveTo(i,0);c.lineTo(i,map.d)}
+  for(let i=0;i<map.d;i+=4){c.moveTo(0,i);c.lineTo(map.w,i)}
   c.stroke();
   c.strokeStyle='#e3ad48';c.lineWidth=.27;
   c.strokeRect(.28,.28,map.w-.56,map.d-.56);
@@ -611,8 +608,9 @@ function paintGround(scene,map,pal,renderer){
   for(const a of map.actions)ring([a.x,a.z],'#ffd666',2.1);
   for(const b of map.boxes){
     if(b.y>.4||b.kind==='step')continue;
-    c.fillStyle='rgba(18,25,36,.088)';
-    for(const e of [.16,.37,.69,1.12])c.fillRect(b.x-b.w/2-e,b.z-b.d/2-e,b.w+e*2,b.d+e*2);
+    const tall=Math.min(1,b.h/3);
+    c.fillStyle='rgba(14,22,34,'+(.075+.05*tall).toFixed(3)+')';
+    for(const e of [.06,.18,.34,.56,.86,1.3*tall+.2])c.fillRect(b.x-b.w/2-e,b.z-b.d/2-e,b.w+e*2,b.d+e*2);
   }
   if(map.id===4){
     // The indexed floor itself clips the river, so no alpha mask is needed.
@@ -646,8 +644,8 @@ function paintGround(scene,map,pal,renderer){
       #include <map_fragment>
       vec3 surfaceDetail=texture2D(surface,floorPos*.28).rgb;
       vec3 scuff=texture2D(surface,floorPos*vec2(.052,.16)).rgb;
-      diffuseColor.rgb*=1.+.19*(surfaceDetail.g-.5)+.15*(scuff.g-.5)+.21*(surfaceDetail.r-.5);
-      diffuseColor.rgb+=.064*surfaceDetail.b;
+      diffuseColor.rgb*=1.+.08*(surfaceDetail.g-.5)+.1*(scuff.g-.5)+.06*(surfaceDetail.r-.5);
+      diffuseColor.rgb+=.02*surfaceDetail.b;
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       roughnessFactor=clamp(roughnessFactor+(scuff.g-.5)*.18-(surfaceDetail.b)*.15,.16,.88);
@@ -929,7 +927,7 @@ function structures(scene,map,pal){
   batch(solid,shellMaterial(),true,true);
   batch(trim,new T.MeshStandardMaterial({roughness:.38,metalness:.58,envMapIntensity:1.15}),false,true);
   batch(lamp,new T.MeshBasicMaterial(),false,false);
-  batch(far,new T.MeshLambertMaterial(),false,false);
+  batch(far,shellMaterial(),false,false);
 }
 function release(scene){
   scene?.traverse(o=>{
